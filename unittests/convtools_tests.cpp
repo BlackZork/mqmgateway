@@ -261,6 +261,19 @@ TEST_CASE("ConverterTools 32-bit helpers should") {
     }
 }
 
+TEST_CASE("ConverterTools BCD helpers should") {
+
+    SECTION("encode a value only if in range") {
+        REQUIRE(ConverterTools::encodeBCD(TestNumbers::BCD::AB) == TestNumbers::BCD::AB_as_bcd);
+        REQUIRE_THROWS_AS(ConverterTools::encodeBCD(TestNumbers::BCD::TOO_LARGE_INT), std::invalid_argument);
+    }
+
+    SECTION("decode a value only if valid") {
+        REQUIRE(ConverterTools::decodeBCD(TestNumbers::BCD::AB_as_bcd) == TestNumbers::BCD::AB);
+        REQUIRE_THROWS_AS(ConverterTools::decodeBCD(TestNumbers::BCD::INVALID_BCD), std::invalid_argument);
+    }
+}
+
 TEST_CASE("ConverterTools::setByteOrder should") {
 
     SECTION("swap the two bytes of a register only when asked") {

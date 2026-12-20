@@ -119,6 +119,8 @@ class ExprtkConverter : public DataConverter {
             mSymbolTable.add_function("int16", int16);
             mSymbolTable.add_function("int16bs", int16bs);
             mSymbolTable.add_function("uint16bs", uint16bs);
+            mSymbolTable.add_function("bcd16", bcd16);
+            mSymbolTable.add_function("bcd16bs", bcd16bs);
             mSymbolTable.add_function("flt64", flt64);
             mSymbolTable.add_function("flt64bs", flt64bs);
             // only the integer helpers need a mantissa wide enough to hold every
@@ -292,6 +294,16 @@ class ExprtkConverter : public DataConverter {
             return (int16_t)(val);
         }
 
+        static long double bcd16(const long double pRegValue) {
+            uint16_t val = registerValue(pRegValue);
+            return ConverterTools::decodeBCD(val);
+        }
+
+        static long double bcd16bs(const long double pRegValue) {
+            uint16_t val = registerValue(pRegValue);
+            val = ConverterTools::setByteOrder(val, true);
+            return ConverterTools::decodeBCD(val);
+        }
 
         static const std::vector<WriteHelper>& writeHelpers() {
             static const std::vector<WriteHelper> helpers{
@@ -299,6 +311,8 @@ class ExprtkConverter : public DataConverter {
                 {"uint16bs", 1, true, false, &ExprtkConverter::writeUInt16},
                 {"int16", 1, false, false, &ExprtkConverter::writeInt16},
                 {"int16bs", 1, true, false, &ExprtkConverter::writeInt16},
+                {"bcd16", 1, false, false, &ExprtkConverter::writeBCD16},
+                {"bcd16bs", 1, true, false, &ExprtkConverter::writeBCD16},
                 {"uint32", 2, false, false, &ExprtkConverter::writeUInt32},
                 {"uint32bs", 2, true, false, &ExprtkConverter::writeUInt32},
                 {"int32", 2, false, false, &ExprtkConverter::writeInt32},
@@ -385,6 +399,17 @@ class ExprtkConverter : public DataConverter {
                 throw ConvException(std::string("Conversion failed, value " + std::to_string(tmp) + " out of range"));
             }
             uint16_t toWrite = tmp;
+            toWrite = ConverterTools::setByteOrder(toWrite, pSwapBytes);
+            pRegisters.appendValue(toWrite);
+        }
+
+        void writeBCD16(ModbusRegisters& pRegisters, long double pExprValue, bool pSwapBytes) const {
+            const int32_t tmp = MqttValue::fromLongDouble(pExprValue).getInt();
+            if (tmp < 0 || tmp > 9999) {
+                throw ConvException(std::string("Conversion failed, value " + std::to_string(tmp) + " out of range"));
+            }
+            uint16_t toWrite = tmp;
+            toWrite = ConverterTools::encodeBCD(toWrite);
             toWrite = ConverterTools::setByteOrder(toWrite, pSwapBytes);
             pRegisters.appendValue(toWrite);
         }
