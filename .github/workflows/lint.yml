@@ -13,39 +13,36 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The unversioned packages (LLVM 18 on ubuntu-24.04) provide the
+      # `git clang-format` and `clang-tidy` names that scripts/clang-lint.sh calls.
       - name: Install tools
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            clang-format-18 clang-tidy-18 \
+            clang-format clang-tidy \
             cmake ninja-build pkg-config \
             libmodbus-dev libmosquitto-dev libyaml-cpp-dev \
             rapidjson-dev libspdlog-dev libfmt-dev catch2
 
-      - name: Compute merge base
-        run: echo "BASE_SHA=$(git merge-base origin/${{ github.base_ref }} HEAD)" >> "$GITHUB_ENV"
-
+      # Both checks run scripts/clang-lint.sh, the same script as the CMake
+      # format-check/tidy-naming targets and the pre-push hook, so this gate and a
+      # local run cannot disagree. The script finds the merge base with origin/master
+      # itself, and ignores clang-tidy's 'file not found' notes: this job builds
+      # without tests and without exprtk, so headers and test sources that need them
+      # are parsed without their include paths.
       - name: clang-format (changed lines only)
         run: |
-          git clang-format-18 --diff --extensions cpp,hpp "$BASE_SHA" -- \
-            libmodmqttsrv libmodmqttconv modmqttd stdconv exprconv unittests \
-            | tee fmt.diff
-          if grep -qE '^[-+]' fmt.diff && ! grep -q 'no modified files' fmt.diff; then
+          scripts/clang-lint.sh format-check || {
             echo "::error::Formatting issues found — run: cmake --build build --target format"
             exit 1
-          fi
+          }
 
       - name: Build compile DB
         run: cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DWITHOUT_TESTS=ON
 
       - name: clang-tidy naming (changed lines only)
         run: |
-          git diff -U0 "$BASE_SHA" -- '*.cpp' '*.hpp' \
-            ':(exclude)readerwriterqueue/*' ':(exclude)argh/*' \
-            | python3 /usr/lib/llvm-18/share/clang/clang-tidy-diff.py \
-                -p1 -path build -clang-tidy-binary clang-tidy-18 -- 2>&1 \
-            | tee tidy.log
-          if grep -qE 'warning:|error:' tidy.log; then
-            echo "::error::Naming violations found — see tidy.log above"
+          scripts/clang-lint.sh tidy-naming || {
+            echo "::error::Naming violations found — see the log above"
             exit 1
-          fi
+          }

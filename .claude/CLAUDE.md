@@ -278,7 +278,8 @@ handled in the config/parsing layer — keep it in mind when touching register-i
 - The local targets `format` / `format-check` / `tidy-naming` are **diff-scoped to match CI**:
   they format/check only the lines changed vs `origin/master` (via `git clang-format <merge-base>`
   and `clang-tidy-diff.py`), never the whole tree. All three are thin wrappers over the single
-  source of truth `scripts/clang-lint.sh`, which the pre-push hook also calls. So `format` will
+  source of truth `scripts/clang-lint.sh`, which the pre-push hook and CI's `lint.yml` also call
+  — a check added to one of them belongs in the script, not inline. So `format` will
   **not** reformat unrelated files, and `tidy-naming` will not flag pre-existing violations dragged
   in by a whole-tree reformat. (Do **not** reintroduce a whole-tree `clang-format -i` — it churns
   ~130 long-committed files and pollutes the branch diff, which then makes the diff-based checks
