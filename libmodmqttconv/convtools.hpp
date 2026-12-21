@@ -11,6 +11,8 @@
 #include <type_traits>
 #include <vector>
 
+#include "libmodmqttconv/convexception.hpp"
+
 using namespace std::string_literals;
 
 /**
@@ -134,9 +136,43 @@ class ConverterTools {
         /**
          * Converts int32 to single or two registers
          * */
-
         static std::vector<uint16_t> int32ToRegisters(int32_t val, bool lowFirst, bool swapBytes, int registerCount) {
             return numberToRegisters<int32_t>(val, lowFirst, swapBytes, registerCount);
+        }
+
+        /**
+         * Decodes a binary-coded decimal (BCD) number,
+         * e.g. converting 0x1234 to 1234.
+         * */
+        static uint16_t decodeBCD(const uint16_t pBcdValue) {
+            uint16_t val = 0;
+            uint16_t decimalPlace = 1;
+            for (int shift = 0; shift < 16; shift += 4) {
+                const uint16_t digit = (pBcdValue >> shift) & 0xF;
+                if (digit > 9) {
+                    throw ConvException("BCD value expected, got: " + std::to_string(pBcdValue));
+                }
+                val += digit * decimalPlace;
+                decimalPlace *= 10;
+            }
+            return val;
+        }
+
+        /**
+         * Encodes a number as binary-coded decimal (BCD),
+         * e.g. converting 1234 to 0x1234.
+         * */
+        static uint16_t encodeBCD(const uint16_t pValue) {
+            if (pValue > 9999) {
+                throw ConvException("Value " + std::to_string(pValue) + " is out of range of a 16-bit BCD encoded value");
+            }
+            uint16_t remaining = pValue;
+            uint16_t bcd = 0;
+            for (int shift = 0; shift < 16; shift += 4) {
+                bcd |= (remaining % 10) << shift;
+                remaining /= 10;
+            }
+            return bcd;
         }
 
         /**

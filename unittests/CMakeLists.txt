@@ -26,6 +26,7 @@ add_executable(tests
     conv_parity_tests.cpp
     converter_name_parser_tests.cpp
     convtools_tests.cpp
+    exprconv_bcd16_tests.cpp
     exprconv_float_tests.cpp
     exprconv_float64_tests.cpp
     exprconv_gate_tests.cpp

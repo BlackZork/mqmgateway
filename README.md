@@ -1126,6 +1126,8 @@ Register values are defined as `R0..Rn` variables.
   * `int16(R0)`: Cast uint16 value from `R0` == `AB` to int16
   * `int16bs(R0)`: Cast uint16 value from `R0` == `BA` to int16
   * `uint16bs(R0)`: Read uint16 value from `R0` == `BA`
+  * `bcd16(R0)`: Read uint16 value `AB` from binary-coded decimal (BCD) `R0` == `0xAB`
+  * `bcd16bs(R0)`: Read uint16 value `AB` from binary-coded decimal (BCD) `R0` == `0xBA`
 
   All of the above functions can be used as `write_as` helper to store an expression value in modbus registers during writing. 
   Additionally, the `low_first` argument can be used to store `ABCD` int32/float value as `RO`=`CD`, `R1`=`AB`.

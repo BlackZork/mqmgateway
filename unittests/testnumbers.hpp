@@ -121,4 +121,15 @@ class Double {
         static constexpr uint16_t NEG_INF_REGISTERS[] = {0xFFF0, 0x0000, 0x0000, 0x0000};
 };
 
+class BCD {
+    public:
+        static constexpr uint16_t AB = 1234;
+
+        static constexpr uint16_t AB_as_bcd = 0x1234;
+        static constexpr uint16_t BA_as_bcd = 0x3412;
+
+        static constexpr uint16_t TOO_LARGE_INT = 10000;
+        static constexpr uint16_t INVALID_BCD = 0x0A;
+};
+
 } //namespace
