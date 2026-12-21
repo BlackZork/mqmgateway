@@ -821,6 +821,16 @@ modmqttd contains *std* library with basic converters ready to use:
 
   Parses and writes modbus register data as unsinged int16. See **divide** for description of `swap_bytes` argument.
 
+* **bcd16(swap_bytes=false)**
+
+  Usage: state, command
+
+  Parses and writes four binary-coded decimal (BCD) digits in one register, one digit in each
+  4-bit group: `0x1234` is `1234`, so the value range is 0-9999. A register with a digit above 9,
+  such as `0x000A`, is not BCD: the conversion fails and is logged, and nothing is published for
+  that poll. A command value outside 0-9999 is refused the same way. See **divide** for
+  description of `swap_bytes` argument.
+
 * **int32(low_first=false, swap_bytes=false)**
 
   Usage: state, command

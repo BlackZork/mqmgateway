@@ -1,6 +1,7 @@
 add_library(stdconv
     MODULE
     argtools.hpp
+    bcd16.hpp
     bits.hpp
     debug.hpp
     float32.hpp

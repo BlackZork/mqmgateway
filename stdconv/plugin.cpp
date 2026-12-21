@@ -1,6 +1,7 @@
 
 #include "plugin.hpp"
 
+#include "bcd16.hpp"
 #include "bits.hpp"
 #include "debug.hpp"
 #include "float32.hpp"
@@ -40,6 +41,8 @@ StdConvPlugin::getConverter(const std::string& name) {
         return new Int16Converter();
     } else if (name == "uint16") {
         return new UInt16Converter();
+    } else if (name == "bcd16") {
+        return new BCD16Converter();
     } else if (name == "uint32") {
         return new UInt32Converter();
     } else if (name == "uint64") {

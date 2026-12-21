@@ -36,6 +36,27 @@ exprValue(PluginLoader& pLoader, const std::string& pExpression, const ModbusReg
     return conv->toMqtt(pInput).getString();
 }
 
+std::vector<uint16_t>
+stdRegisters(PluginLoader& pLoader, const std::string& pName, bool pSwapBytes, const MqttValue& pInput, int pRegisterCount) {
+    std::shared_ptr<DataConverter> conv(pLoader.getConverter(pName));
+    ConverterArgValues args(conv->getArgs());
+    if (pSwapBytes) {
+        args.setArgValue(ConverterArg::sSwapBytesArgName, "true");
+    }
+    conv->setArgValues(args);
+    return conv->toModbus(pInput, pRegisterCount).values();
+}
+
+std::vector<uint16_t>
+exprRegisters(PluginLoader& pLoader, const std::string& pWriteAs, const MqttValue& pInput, int pRegisterCount) {
+    std::shared_ptr<DataConverter> conv(pLoader.getConverter("evaluate"));
+    ConverterArgValues args(conv->getArgs());
+    args.setArgValue("expression", "M0");
+    args.setArgValue("write_as", pWriteAs);
+    conv->setArgValues(args);
+    return conv->toModbus(pInput, pRegisterCount).values();
+}
+
 } // namespace
 
 /**
@@ -90,6 +111,36 @@ TEST_CASE("std and expr should publish the same 64-bit value") {
         REQUIRE(stdValue(stdLoader, "float64", true, false, dblPlain) == exprValue(exprLoader, "flt64(R3, R2, R1, R0)", dblPlain));
         REQUIRE(stdValue(stdLoader, "float64", false, true, dblSwapped) == exprValue(exprLoader, "flt64bs(R0, R1, R2, R3)", dblSwapped));
         REQUIRE(stdValue(stdLoader, "float64", true, true, dblSwapped) == exprValue(exprLoader, "flt64bs(R3, R2, R1, R0)", dblSwapped));
+    }
+}
+
+/**
+ * The same requirement for BCD, in both directions. std spells the byte order
+ * as swap_bytes, an expression and a write_as helper as the bs suffix. std
+ * publishes an int and an expression a long double, so the read sections also
+ * pin down that both render a whole number the same.
+ */
+TEST_CASE("std and expr should agree on a bcd16 value") {
+    PluginLoader stdLoader("../stdconv/stdconv.so");
+    PluginLoader exprLoader("../exprconv/exprconv.so");
+
+    const ModbusRegisters plain(TestNumbers::BCD::AB_as_bcd);
+    const ModbusRegisters swapped(TestNumbers::BCD::BA_as_bcd);
+    const std::string expected = std::to_string(TestNumbers::BCD::AB);
+
+    SECTION("when reading in either byte order") {
+        REQUIRE(stdValue(stdLoader, "bcd16", false, false, plain) == expected);
+        REQUIRE(exprValue(exprLoader, "bcd16(R0)", plain) == expected);
+        REQUIRE(stdValue(stdLoader, "bcd16", false, true, swapped) == exprValue(exprLoader, "bcd16bs(R0)", swapped));
+    }
+
+    // a command payload arrives as text
+    SECTION("when writing a text payload in either byte order") {
+        const MqttValue payload = MqttValue::fromBinary(expected.c_str(), expected.size());
+
+        REQUIRE(stdRegisters(stdLoader, "bcd16", false, payload, 1) == plain.values());
+        REQUIRE(exprRegisters(exprLoader, "bcd16", payload, 1) == plain.values());
+        REQUIRE(stdRegisters(stdLoader, "bcd16", true, payload, 1) == exprRegisters(exprLoader, "bcd16bs", payload, 1));
     }
 }
 
