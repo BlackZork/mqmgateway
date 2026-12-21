@@ -34,6 +34,15 @@ TEST_CASE("exprtk should read bcd") {
 
         REQUIRE(output.getInt() == TestNumbers::BCD::AB);
     }
+
+    SECTION("unless register value is out of range") {
+        args.setArgValue("expression", "bcd16(R0)");
+        const ModbusRegisters input(TestNumbers::BCD::INVALID_BCD);
+
+        conv->setArgValues(args);
+
+        REQUIRE_THROWS_AS(conv->toMqtt(input), ConvException);
+    }
 }
 
 TEST_CASE("exprtk should write bcd") {

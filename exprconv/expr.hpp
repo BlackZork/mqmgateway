@@ -296,13 +296,23 @@ class ExprtkConverter : public DataConverter {
 
         static long double bcd16(const long double pRegValue) {
             uint16_t val = registerValue(pRegValue);
-            return ConverterTools::decodeBCD(val);
+            return decodeBCD(val);
         }
 
         static long double bcd16bs(const long double pRegValue) {
             uint16_t val = registerValue(pRegValue);
             val = ConverterTools::setByteOrder(val, true);
-            return ConverterTools::decodeBCD(val);
+            return decodeBCD(val);
+        }
+
+        static long double decodeBCD(uint16_t pValue) {
+            uint16_t val;
+            try {
+                val = ConverterTools::decodeBCD(pValue);
+            } catch (const std::exception& ex) {
+                throw ConvException(std::string("Conversion failed: ") + ex.what());
+            }
+            return val;
         }
 
         static const std::vector<WriteHelper>& writeHelpers() {
