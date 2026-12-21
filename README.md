@@ -821,6 +821,16 @@ modmqttd contains *std* library with basic converters ready to use:
 
   Parses and writes modbus register data as unsinged int16. See **divide** for description of `swap_bytes` argument.
 
+* **bcd16(swap_bytes=false)**
+
+  Usage: state, command
+
+  Parses and writes four binary-coded decimal (BCD) digits in one register, one digit in each
+  4-bit group: `0x1234` is `1234`, so the value range is 0-9999. A register with a digit above 9,
+  such as `0x000A`, is not BCD: the conversion fails and is logged, and nothing is published for
+  that poll. A command value outside 0-9999 is refused the same way. See **divide** for
+  description of `swap_bytes` argument.
+
 * **int32(low_first=false, swap_bytes=false)**
 
   Usage: state, command
@@ -956,7 +966,8 @@ modmqttd contains *std* library with basic converters ready to use:
   The JSON keys are converter call strings that can be copy-pasted directly into `config.yaml`
   once the correct interpretation is identified.
 
-  For a **single register** the output contains `raw`, `hex`, `int16`, `uint16`, and `string` sections:
+  For a **single register** the output contains `raw`, `hex`, `int16`, `uint16`, `bcd16`, and
+  `string` sections:
 
   ```json
   {
@@ -964,9 +975,13 @@ modmqttd contains *std* library with basic converters ready to use:
     "hex": ["0xA1B2"],
     "int16": { "std.int16": -24142, "std.int16(swap_bytes=true)": -19807 },
     "uint16": { "std.uint16": 41394, "std.uint16(swap_bytes=true)": 45729 },
+    "bcd16": { "std.bcd16": null, "std.bcd16(swap_bytes=true)": null },
     "string": "¡²"
   }
   ```
+
+  A `bcd16` reading is `null` when the register is not BCD in that byte order, as `0xA1B2` is in
+  both: it has digits above 9.
 
   For **two registers** the output contains `raw`, `hex`, `int32`, `uint32`, `float32`, and `string` sections.
   All four word-order/byte-swap combinations are shown for 32-bit types:
@@ -1126,8 +1141,11 @@ Register values are defined as `R0..Rn` variables.
   * `int16(R0)`: Cast uint16 value from `R0` == `AB` to int16
   * `int16bs(R0)`: Cast uint16 value from `R0` == `BA` to int16
   * `uint16bs(R0)`: Read uint16 value from `R0` == `BA`
-  * `bcd16(R0)`: Read uint16 value `AB` from binary-coded decimal (BCD) `R0` == `0xAB`
-  * `bcd16bs(R0)`: Read uint16 value `AB` from binary-coded decimal (BCD) `R0` == `0xBA`
+  * `bcd16(R0)`: Read four binary-coded decimal (BCD) digits from `R0`, e.g. `0x1234` as `1234`
+  * `bcd16bs(R0)`: Read four BCD digits from `R0` with its bytes swapped, e.g. `0x3412` as `1234`
+
+  The BCD functions follow **bcd16** in [Standard converters](#standard-converters): the value
+  range, and what happens to a register that is not BCD or a written value outside 0-9999.
 
   All of the above functions can be used as `write_as` helper to store an expression value in modbus registers during writing. 
   Additionally, the `low_first` argument can be used to store `ABCD` int32/float value as `RO`=`CD`, `R1`=`AB`.

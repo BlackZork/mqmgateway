@@ -246,6 +246,10 @@ Inject mocks via `ModMqtt::setModbusContextFactory()` / `setMqttImplementation()
 - **Narrow a double to an integer only through `MqttValue`'s range-checked helpers**
   (`floatToInt32` / `floatToInt64` / `floatToUInt64`, or `getInt()` / `getInt64()` on a value built
   with `fromDouble`). A plain `static_cast` of NaN or an out-of-range double is undefined behaviour.
+- **Bad register data or payloads are reported with `ConvException` only.** It is recoverable; any
+  other exception out of `toMqtt`/`toModbus` stops the daemon by design (README, *Adding custom
+  converters*). A `ConverterTools` helper that can fail on data, such as `decodeBCD`/`encodeBCD`,
+  throws `ConvException` itself, so a converter calling it needs no wrapping of its own.
 
 ### Register addressing gotcha
 

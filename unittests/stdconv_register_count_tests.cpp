@@ -20,6 +20,7 @@ TEST_CASE("every std converter should declare the register count it is designed 
         {"uint8", 1},
         {"int16", 1},
         {"uint16", 1},
+        {"bcd16", 1},
         {"int32", 2},
         {"uint32", 2},
         {"int64", 4},

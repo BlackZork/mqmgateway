@@ -128,8 +128,13 @@ class BCD {
         static constexpr uint16_t AB_as_bcd = 0x1234;
         static constexpr uint16_t BA_as_bcd = 0x3412;
 
+        static constexpr uint16_t MAX = 9999;
+        static constexpr uint16_t MAX_as_bcd = 0x9999;
+
         static constexpr uint16_t TOO_LARGE_INT = 10000;
+        static constexpr int32_t NEGATIVE_INT = -1;
         static constexpr uint16_t INVALID_BCD = 0x0A;
+        static constexpr uint16_t INVALID_BCD_HIGH_DIGIT = 0xA000;
 };
 
 } //namespace

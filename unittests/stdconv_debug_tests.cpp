@@ -49,6 +49,19 @@ TEST_CASE("std.debug for single register") {
         REQUIRE(doc["uint16"]["std.uint16(swap_bytes=true)"].GetUint() == swapped);
     }
 
+    SECTION("should output both bcd16 keys as null when the register is not BCD") {
+        auto doc = parseOutput(*conv, input);
+        REQUIRE(doc["bcd16"]["std.bcd16"].IsNull());
+        REQUIRE(doc["bcd16"]["std.bcd16(swap_bytes=true)"].IsNull());
+    }
+
+    SECTION("should output bcd16 variants when the register is BCD") {
+        auto doc = parseOutput(*conv, ModbusRegisters(TestNumbers::BCD::AB_as_bcd));
+        REQUIRE(doc["bcd16"]["std.bcd16"].GetUint() == TestNumbers::BCD::AB);
+        // 0x1234 swapped is 0x3412, which is BCD too
+        REQUIRE(doc["bcd16"]["std.bcd16(swap_bytes=true)"].GetUint() == 3412);
+    }
+
     SECTION("should not output int32/uint32/float32 sections") {
         auto doc = parseOutput(*conv, input);
         REQUIRE_FALSE(doc.HasMember("int32"));

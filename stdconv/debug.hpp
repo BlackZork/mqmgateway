@@ -26,6 +26,7 @@ class DebugConverter : public DataConverter {
             if (pData.getCount() == 1) {
                 addIntegerSection<int16_t>(doc, alloc, pData, "int16", sByteOrders);
                 addIntegerSection<uint16_t>(doc, alloc, pData, "uint16", sByteOrders);
+                addBCD16Section(doc, alloc, pData);
             } else if (pData.getCount() == 2) {
                 addIntegerSection<int32_t>(doc, alloc, pData, "int32", sRegisterOrders);
                 addIntegerSection<uint32_t>(doc, alloc, pData, "uint32", sRegisterOrders);
@@ -146,6 +147,26 @@ class DebugConverter : public DataConverter {
             } else {
                 pVals.AddMember(jsonKey(pKey, pAlloc), rapidjson::Value(pVal), pAlloc);
             }
+        }
+
+        /**
+         * A register can be BCD in neither, one or both byte orders. A reading
+         * that is not BCD is reported as null rather than left out, so that every
+         * key a converter call could use is listed.
+         */
+        static void addBCD16Section(rapidjson::Document& pDoc, rapidjson::Document::AllocatorType& pAlloc,
+                                    const ModbusRegisters& pData) {
+            rapidjson::Value vals(rapidjson::kObjectType);
+            for (const RegisterOrder& order: sByteOrders) {
+                rapidjson::Value val;
+                try {
+                    val.SetUint(ConverterTools::decodeBCD(ConverterTools::setByteOrder(pData.getValue(0), order.mSwapBytes)));
+                } catch (const ConvException&) {
+                    // a default constructed value is null
+                }
+                vals.AddMember(jsonKey(converterKey("bcd16", order), pAlloc), val, pAlloc);
+            }
+            pDoc.AddMember("bcd16", vals, pAlloc);
         }
 
         static void addStringSection(rapidjson::Document& pDoc, rapidjson::Document::AllocatorType& pAlloc,

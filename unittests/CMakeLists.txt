@@ -90,6 +90,7 @@ add_executable(tests
     server_config_tests.cpp
     single_register_noavail_tests.cpp
     single_register_tests.cpp
+    stdconv_bcd16_tests.cpp
     stdconv_bit_tests.cpp
     stdconv_debug_tests.cpp
     stdconv_divide_tests.cpp
