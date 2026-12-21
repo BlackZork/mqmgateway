@@ -35,8 +35,17 @@ TEST_CASE("exprtk should read bcd") {
         REQUIRE(output.getInt() == TestNumbers::BCD::AB);
     }
 
-    SECTION("unless register value is out of range") {
+    SECTION("unless the register is not BCD") {
         args.setArgValue("expression", "bcd16(R0)");
+        const ModbusRegisters input(TestNumbers::BCD::INVALID_BCD);
+
+        conv->setArgValues(args);
+
+        REQUIRE_THROWS_AS(conv->toMqtt(input), ConvException);
+    }
+
+    SECTION("unless the byte swapped register is not BCD") {
+        args.setArgValue("expression", "bcd16bs(R0)");
         const ModbusRegisters input(TestNumbers::BCD::INVALID_BCD);
 
         conv->setArgValues(args);
@@ -82,6 +91,18 @@ TEST_CASE("exprtk should write bcd") {
     SECTION("unless value is out-of-range") {
 
         input = MqttValue::fromInt(TestNumbers::BCD::TOO_LARGE_INT);
+
+        args.setArgValue("expression", "M0");
+        args.setArgValue("write_as", "bcd16");
+
+        conv->setArgValues(args);
+
+        REQUIRE_THROWS_AS(conv->toModbus(input, 1), ConvException);
+    }
+
+    SECTION("unless value is negative") {
+
+        input = MqttValue::fromInt(TestNumbers::BCD::NEGATIVE_INT);
 
         args.setArgValue("expression", "M0");
         args.setArgValue("write_as", "bcd16");

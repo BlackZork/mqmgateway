@@ -265,12 +265,21 @@ TEST_CASE("ConverterTools BCD helpers should") {
 
     SECTION("encode a value only if in range") {
         REQUIRE(ConverterTools::encodeBCD(TestNumbers::BCD::AB) == TestNumbers::BCD::AB_as_bcd);
+        REQUIRE(ConverterTools::encodeBCD(0) == 0x0000);
+        REQUIRE(ConverterTools::encodeBCD(TestNumbers::BCD::MAX) == TestNumbers::BCD::MAX_as_bcd);
         REQUIRE_THROWS_AS(ConverterTools::encodeBCD(TestNumbers::BCD::TOO_LARGE_INT), ConvException);
     }
 
     SECTION("decode a value only if valid") {
         REQUIRE(ConverterTools::decodeBCD(TestNumbers::BCD::AB_as_bcd) == TestNumbers::BCD::AB);
+        REQUIRE(ConverterTools::decodeBCD(0x0000) == 0);
+        REQUIRE(ConverterTools::decodeBCD(TestNumbers::BCD::MAX_as_bcd) == TestNumbers::BCD::MAX);
         REQUIRE_THROWS_AS(ConverterTools::decodeBCD(TestNumbers::BCD::INVALID_BCD), ConvException);
+        REQUIRE_THROWS_AS(ConverterTools::decodeBCD(TestNumbers::BCD::INVALID_BCD_HIGH_DIGIT), ConvException);
+    }
+
+    SECTION("name an invalid value in hex, where the bad digit shows") {
+        REQUIRE_THROWS_WITH(ConverterTools::decodeBCD(TestNumbers::BCD::INVALID_BCD), "0x000A is not a BCD value");
     }
 }
 

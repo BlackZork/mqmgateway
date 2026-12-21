@@ -404,14 +404,8 @@ class ExprtkConverter : public DataConverter {
         }
 
         void writeBCD16(ModbusRegisters& pRegisters, long double pExprValue, bool pSwapBytes) const {
-            const int32_t tmp = MqttValue::fromLongDouble(pExprValue).getInt();
-            if (tmp < 0 || tmp > 9999) {
-                throw ConvException(std::string("Conversion failed, value " + std::to_string(tmp) + " out of range"));
-            }
-            uint16_t toWrite = tmp;
-            toWrite = ConverterTools::encodeBCD(toWrite);
-            toWrite = ConverterTools::setByteOrder(toWrite, pSwapBytes);
-            pRegisters.appendValue(toWrite);
+            const uint16_t bcd = ConverterTools::encodeBCD(MqttValue::fromLongDouble(pExprValue).getUInt16());
+            pRegisters.appendValue(ConverterTools::setByteOrder(bcd, pSwapBytes));
         }
 
         void writeInt32(ModbusRegisters& pRegisters, long double pExprValue, bool pSwapBytes) const {

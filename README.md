@@ -1126,8 +1126,13 @@ Register values are defined as `R0..Rn` variables.
   * `int16(R0)`: Cast uint16 value from `R0` == `AB` to int16
   * `int16bs(R0)`: Cast uint16 value from `R0` == `BA` to int16
   * `uint16bs(R0)`: Read uint16 value from `R0` == `BA`
-  * `bcd16(R0)`: Read uint16 value `AB` from binary-coded decimal (BCD) `R0` == `0xAB`
-  * `bcd16bs(R0)`: Read uint16 value `AB` from binary-coded decimal (BCD) `R0` == `0xBA`
+  * `bcd16(R0)`: Read four binary-coded decimal (BCD) digits from `R0`, e.g. `0x1234` as `1234`
+  * `bcd16bs(R0)`: Read four BCD digits from `R0` with its bytes swapped, e.g. `0x3412` as `1234`
+
+  A BCD register holds one decimal digit in each 4-bit group, so it can only carry 0-9999. A
+  register with a digit above 9, such as `0x000A`, is not BCD: the conversion fails and is logged,
+  and nothing is published for that poll. Written as `bcd16` or `bcd16bs`, a value outside 0-9999
+  fails the same way.
 
   All of the above functions can be used as `write_as` helper to store an expression value in modbus registers during writing. 
   Additionally, the `low_first` argument can be used to store `ABCD` int32/float value as `RO`=`CD`, `R1`=`AB`.

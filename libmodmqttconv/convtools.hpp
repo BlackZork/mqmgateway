@@ -4,6 +4,7 @@
 #include <cassert>
 #include <netinet/in.h>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 #include <string>
@@ -143,6 +144,9 @@ class ConverterTools {
         /**
          * Decodes a binary-coded decimal (BCD) number,
          * e.g. converting 0x1234 to 1234.
+         *
+         * Throws ConvException when a digit is above 9. The register is named in
+         * hex, where the bad digit shows: 0x000A read as decimal 10 would look valid.
          * */
         static uint16_t decodeBCD(const uint16_t pBcdValue) {
             uint16_t val = 0;
@@ -150,7 +154,9 @@ class ConverterTools {
             for (int shift = 0; shift < 16; shift += 4) {
                 const uint16_t digit = (pBcdValue >> shift) & 0xF;
                 if (digit > 9) {
-                    throw ConvException("BCD value expected, got: " + std::to_string(pBcdValue));
+                    char hex[8];
+                    std::snprintf(hex, sizeof(hex), "0x%04X", pBcdValue);
+                    throw ConvException(std::string(hex) + " is not a BCD value");
                 }
                 val += digit * decimalPlace;
                 decimalPlace *= 10;
@@ -161,10 +167,14 @@ class ConverterTools {
         /**
          * Encodes a number as binary-coded decimal (BCD),
          * e.g. converting 1234 to 0x1234.
+         *
+         * Throws ConvException above 9999, the most four digits can hold. A caller
+         * holding a wider value narrows it through MqttValue's range-checked
+         * getUInt16() first.
          * */
         static uint16_t encodeBCD(const uint16_t pValue) {
             if (pValue > 9999) {
-                throw ConvException("Value " + std::to_string(pValue) + " is out of range of a 16-bit BCD encoded value");
+                throw ConvException("Value " + std::to_string(pValue) + " is out of range of a 16-bit BCD encoded value (0-9999)");
             }
             uint16_t remaining = pValue;
             uint16_t bcd = 0;
