@@ -11,6 +11,8 @@
 #include <type_traits>
 #include <vector>
 
+#include "libmodmqttconv/convexception.hpp"
+
 using namespace std::string_literals;
 
 /**
@@ -148,7 +150,7 @@ class ConverterTools {
             for (int shift = 0; shift < 16; shift += 4) {
                 const uint16_t digit = (pBcdValue >> shift) & 0xF;
                 if (digit > 9) {
-                    throw std::invalid_argument("BCD value expected, got: " + std::to_string(pBcdValue));
+                    throw ConvException("BCD value expected, got: " + std::to_string(pBcdValue));
                 }
                 val += digit * decimalPlace;
                 decimalPlace *= 10;
@@ -162,7 +164,7 @@ class ConverterTools {
          * */
         static uint16_t encodeBCD(const uint16_t pValue) {
             if (pValue > 9999) {
-                throw std::invalid_argument("Value " + std::to_string(pValue) + " is out of range of a 16-bit BCD encoded value");
+                throw ConvException("Value " + std::to_string(pValue) + " is out of range of a 16-bit BCD encoded value");
             }
             uint16_t remaining = pValue;
             uint16_t bcd = 0;
