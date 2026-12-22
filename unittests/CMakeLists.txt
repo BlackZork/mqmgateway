@@ -117,7 +117,7 @@ target_link_libraries(tests
     modmqttsrv
     ${MOSQUITTO_LIBRARIES}
     Catch2::Catch2
-    yaml-cpp
+    ${YAML_CPP_LIBRARIES}
     spdlog::spdlog
     fmt::fmt
     ${LIBMODBUS_LIBRARIES}

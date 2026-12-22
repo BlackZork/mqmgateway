@@ -8,7 +8,7 @@ add_executable(modmqttd
 target_link_libraries(modmqttd 
     modmqttsrv
     ${MOSQUITTO_LIBRARIES}
-    yaml-cpp
+    ${YAML_CPP_LIBRARIES}
     spdlog::spdlog
     fmt::fmt
     ${LIBMODBUS_LIBRARIES} 
