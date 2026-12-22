@@ -243,9 +243,16 @@ Inject mocks via `ModMqtt::setModbusContextFactory()` / `setMqttImplementation()
 - **Command payload text** is trimmed and checked in one place, `MqttValue::scalarText`
   (whitespace and line ends around the value, NULs after it). The number getters' BINARY arms and
   the `null_as_nan` match go through it; a new path that reads a number from a payload should too.
-- **Narrow a double to an integer only through `MqttValue`'s range-checked helpers**
-  (`floatToInt32` / `floatToInt64` / `floatToUInt64`, or `getInt()` / `getInt64()` on a value built
-  with `fromDouble`). A plain `static_cast` of NaN or an out-of-range double is undefined behaviour.
+- **Narrow a number to an integer type only through `MqttValue`'s typed getters** (`getInt16()`,
+  `getUInt16()`, `getInt32()`, `getUInt32()`, `getInt64()`, `getUInt64()`; for a computed double,
+  on a value built with `fromDouble` / `fromLongDouble`). Each range-checks every source type, text
+  included, and throws `ConvException`. A plain `static_cast` of NaN or an out-of-range double is
+  undefined behaviour, and one of a wider integer wraps silently. A writer does not repeat the
+  range check, and an encoder takes the type it writes (`encodeBCD(uint16_t)`), so the caller
+  narrows first.
+- **Integer text has one syntax**, parsed in `MqttValue::parseInteger`: decimal, `0x` hex, `0o`
+  octal, optional sign, and a leading zero is decimal. It serves command payloads, `available_value`
+  and `std.map` keys alike.
 - **Bad register data or payloads are reported with `ConvException` only.** It is recoverable; any
   other exception out of `toMqtt`/`toModbus` stops the daemon by design (README, *Adding custom
   converters*). A `ConverterTools` helper that can fail on data, such as `decodeBCD`/`encodeBCD`,

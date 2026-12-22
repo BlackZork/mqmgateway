@@ -22,7 +22,7 @@ TEST_CASE("exprtk should read bcd") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::BCD::AB);
+        REQUIRE(output.getInt32() == TestNumbers::BCD::AB);
     }
 
     SECTION("from single register byte swapped") {
@@ -32,7 +32,7 @@ TEST_CASE("exprtk should read bcd") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::BCD::AB);
+        REQUIRE(output.getInt32() == TestNumbers::BCD::AB);
     }
 
     SECTION("unless the register is not BCD") {

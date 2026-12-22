@@ -39,6 +39,13 @@ TEST_CASE ("An instance of map converter") {
             REQUIRE(ret.getValue(0) == 12);
         }
 
+        SECTION("should reject an mqtt value that equals a mapped one only after wrapping to 32 bits") {
+            // 38400 + 2^32
+            MqttValue val(MqttValue::fromString("4295005696"));
+
+            REQUIRE_THROWS_AS(conv->toModbus(val, 1), ConvException);
+        }
+
         SECTION("should pass unmapped modbus value") {
             MqttValue val(MqttValue::fromInt(17));
 

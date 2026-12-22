@@ -22,7 +22,7 @@ TEST_CASE("std int16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(input);
 
-            REQUIRE(output.getInt() == TestNumbers::Int::AB_as_int16);
+            REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_int16);
         }
 
         SECTION("single register as int16 byteswapped") {
@@ -33,7 +33,7 @@ TEST_CASE("std int16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(input);
 
-            REQUIRE(output.getInt() == TestNumbers::Int::AB_as_int16);
+            REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_int16);
         }
     }
 
@@ -56,6 +56,22 @@ TEST_CASE("std int16 converter") {
             REQUIRE(output.getValue(0) == TestNumbers::Int::BA);
         }
 
+        SECTION("both edges of its range") {
+            conv->setArgValues(args);
+
+            REQUIRE(conv->toModbus(MqttValue::fromString("-32768"), 1).getValue(0) == 0x8000);
+            REQUIRE(conv->toModbus(MqttValue::fromString("32767"), 1).getValue(0) == 0x7FFF);
+        }
+
+        SECTION("nothing for a value outside its range") {
+            conv->setArgValues(args);
+
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("-32769"), 1), ConvException);
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("32768"), 1), ConvException);
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("4294967297"), 1), ConvException);
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("-4294967295"), 1), ConvException);
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("99999999999999999999"), 1), ConvException);
+        }
     }
 }
 
@@ -73,7 +89,7 @@ TEST_CASE("std uint16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(input);
 
-            REQUIRE(output.getInt() == TestNumbers::Int::AB_as_uint16);
+            REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_uint16);
         }
 
         SECTION("single register as uint16 byteswapped") {
@@ -84,7 +100,7 @@ TEST_CASE("std uint16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(input);
 
-            REQUIRE(output.getInt() == TestNumbers::Int::AB_as_uint16);
+            REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_uint16);
         }
     }
 
@@ -107,5 +123,21 @@ TEST_CASE("std uint16 converter") {
             REQUIRE(output.getValue(0) == TestNumbers::Int::BA);
         }
 
+        SECTION("both edges of its range") {
+            conv->setArgValues(args);
+
+            REQUIRE(conv->toModbus(MqttValue::fromString("0"), 1).getValue(0) == 0);
+            REQUIRE(conv->toModbus(MqttValue::fromString("65535"), 1).getValue(0) == 0xFFFF);
+        }
+
+        SECTION("nothing for a value outside its range") {
+            conv->setArgValues(args);
+
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("-1"), 1), ConvException);
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("65536"), 1), ConvException);
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("4294967297"), 1), ConvException);
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("-4294967295"), 1), ConvException);
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("99999999999999999999"), 1), ConvException);
+        }
     }
 }

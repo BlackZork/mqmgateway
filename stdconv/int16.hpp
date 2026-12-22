@@ -27,11 +27,7 @@ class Int16Converter : public DataConverter {
 
         virtual ModbusRegisters toModbus(const MqttValue& value, int registerCount) const {
             ModbusRegisters ret;
-            int32_t val = value.getInt();
-            if (val < INT16_MIN || val > INT16_MAX)
-                throw ConvException(std::string("Conversion failed, value " + std::to_string(val) + " out of range"));
-
-            val = ConverterTools::setByteOrder(val, mSwapBytes);
+            const uint16_t val = ConverterTools::setByteOrder(value.getInt16(), mSwapBytes);
             for (int i = 0; i < registerCount; i++) {
                 ret.appendValue(val);
             }
@@ -63,11 +59,7 @@ class UInt16Converter : public DataConverter {
 
         virtual ModbusRegisters toModbus(const MqttValue& value, int registerCount) const {
             ModbusRegisters ret;
-            int32_t val = value.getInt();
-            if (val < 0 || val > UINT16_MAX)
-                throw ConvException(std::string("Conversion failed, value " + std::to_string(val) + " out of range"));
-
-            val = ConverterTools::setByteOrder(val, mSwapBytes);
+            const uint16_t val = ConverterTools::setByteOrder(value.getUInt16(), mSwapBytes);
             for (int i = 0; i < registerCount; i++) {
                 ret.appendValue(val);
             }

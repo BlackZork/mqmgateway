@@ -122,9 +122,7 @@ TEST_CASE ("Expr.evaluate should") {
         );
     }
 
-    // 5e9 is above UINT32_MAX. The value reaches the writer as a long double and
-    // is narrowed before the range check that exists to catch it, so today the
-    // out of range value is written rather than reported.
+    // 5e9 is above UINT32_MAX
     SECTION("throw if value is out of uint32 range") {
         args.setArgValue("expression", "M0");
         args.setArgValue("write_as", "uint32");
@@ -194,7 +192,7 @@ TEST_CASE ("Expr.evaluate should") {
 
         conv->setArgValues(args);
 
-        REQUIRE_THROWS_WITH(conv->toModbus(MqttValue::fromString("NaN"), 1), Catch::Matchers::ContainsSubstring("out of int range"));
+        REQUIRE_THROWS_WITH(conv->toModbus(MqttValue::fromString("NaN"), 1), Catch::Matchers::ContainsSubstring("out of int16 range"));
     }
 
     SECTION("reject a not-a-number passed to a register function") {

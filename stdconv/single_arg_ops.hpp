@@ -18,7 +18,7 @@ class SingleArgMathConverter : public DataConverter {
 
         virtual ModbusRegisters toModbus(const MqttValue& value, int registerCount) const {
             // checked narrowing: a NaN, an infinity or an out of range product throws
-            int32_t val = MqttValue::fromDouble(doMath(value.getDouble())).getInt();
+            int32_t val = MqttValue::fromDouble(doMath(value.getDouble())).getInt32();
             return ConverterTools::int32ToRegisters(val, mLowFirst, mSwapBytes, registerCount);
         }
 

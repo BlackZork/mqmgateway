@@ -1,4 +1,5 @@
 #include <catch2/catch_all.hpp>
+#include "log_capture.hpp"
 #include "mockedserver.hpp"
 #include "yaml_utils.hpp"
 
@@ -226,6 +227,100 @@ mqtt:
     server.waitForPublish("test_switch/state");
     REQUIRE(server.mqttValue("test_switch/state") == "131073");
     REQUIRE(server.mModbusFactory->getMockedModbusContext("tcptest").getIssuedWriteCallsCount(1) == 1);
+
+    server.stop();
+}
+
+/**
+ * A rejected command is only visible in the log: nothing is written and nothing
+ * is published. The handler runs inside server.publish(), so the log line is
+ * there as soon as that returns. A write to the sentinel register on the same
+ * slave then proves that nothing was queued for the rejected one.
+ */
+TEST_CASE("A command payload outside the register range should") {
+
+    TestConfig config(R"(
+modmqttd:
+  converter_search_path:
+    - build/stdconv
+  converter_plugins:
+    - stdconv.so
+modbus:
+  networks:
+    - name: tcptest
+      address: localhost
+      port: 501
+mqtt:
+  client_id: mqtt_test
+  broker:
+    host: localhost
+  objects:
+    - topic: setpoint
+      commands:
+        - name: set
+          register: tcptest.1.2
+          register_type: holding
+        - name: set_uint16
+          register: tcptest.1.3
+          register_type: holding
+          converter: std.uint16()
+        - name: set_pair
+          register: tcptest.1.4
+          register_type: holding
+          count: 2
+        - name: sentinel
+          register: tcptest.1.10
+          register_type: holding
+)");
+
+    // created before the server and destroyed after it: the logger's sink list
+    // must not change while the server threads are logging
+    LogCapture logs;
+    MockedModMqttServerThread server(config.toString());
+    for (int reg = 2; reg <= 5; reg++) {
+        server.setModbusRegisterValue("tcptest", 1, reg, modmqttd::RegisterType::HOLDING, 7);
+    }
+    server.setModbusRegisterValue("tcptest", 1, 10, modmqttd::RegisterType::HOLDING, 0);
+    server.start();
+    server.waitForSubscription("setpoint/set");
+    server.waitForSubscription("setpoint/set_uint16");
+    server.waitForSubscription("setpoint/set_pair");
+    server.waitForSubscription("setpoint/sentinel");
+
+    SECTION("be rejected by a command without a converter") {
+        // 2^32 + 1, which is 1 when wrapped to 32 bits
+        server.publish("setpoint/set", "4294967297");
+        REQUIRE(logs.contains("Converter error for setpoint/set"));
+
+        server.publish("setpoint/sentinel", "9");
+        server.waitForModbusValue("tcptest", 1, 10, modmqttd::RegisterType::HOLDING, 9);
+
+        REQUIRE(server.getModbusRegisterValue("tcptest", 1, 2, modmqttd::RegisterType::HOLDING) == 7);
+    }
+
+    SECTION("be rejected by a command with an integer converter") {
+        server.publish("setpoint/set_uint16", "4294967297");
+        REQUIRE(logs.contains("Converter error for setpoint/set_uint16"));
+
+        server.publish("setpoint/sentinel", "9");
+        server.waitForModbusValue("tcptest", 1, 10, modmqttd::RegisterType::HOLDING, 9);
+
+        REQUIRE(server.getModbusRegisterValue("tcptest", 1, 3, modmqttd::RegisterType::HOLDING) == 7);
+    }
+
+    SECTION("be rejected as an element of a list written without a converter") {
+        const std::string list = GENERATE("[4294967297,1]", "[1,65536]", "[-1,1]", "[1.5,1]", R"(["a",1])", "[null,1]");
+        CAPTURE(list);
+
+        server.publish("setpoint/set_pair", list);
+        REQUIRE(logs.contains("Converter error for setpoint/set_pair"));
+
+        server.publish("setpoint/sentinel", "9");
+        server.waitForModbusValue("tcptest", 1, 10, modmqttd::RegisterType::HOLDING, 9);
+
+        REQUIRE(server.getModbusRegisterValue("tcptest", 1, 4, modmqttd::RegisterType::HOLDING) == 7);
+        REQUIRE(server.getModbusRegisterValue("tcptest", 1, 5, modmqttd::RegisterType::HOLDING) == 7);
+    }
 
     server.stop();
 }

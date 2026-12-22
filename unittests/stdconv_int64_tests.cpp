@@ -108,4 +108,19 @@ TEST_CASE("when std.int64") {
 
         REQUIRE(output.values() == std::vector<uint16_t>({TestNumbers::Int64::HG, TestNumbers::Int64::FE, TestNumbers::Int64::DC, TestNumbers::Int64::BA}));
     }
+
+    SECTION("writes both edges of its range") {
+        conv->setArgValues(args);
+
+        REQUIRE(conv->toModbus(MqttValue::fromString("-9223372036854775808"), 4).values() == std::vector<uint16_t>({0x8000, 0x0000, 0x0000, 0x0000}));
+        REQUIRE(conv->toModbus(MqttValue::fromString("9223372036854775807"), 4).values() == std::vector<uint16_t>({0x7FFF, 0xFFFF, 0xFFFF, 0xFFFF}));
+    }
+
+    SECTION("writes nothing for a value outside its range") {
+        conv->setArgValues(args);
+
+        REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("9223372036854775808"), 4), ConvException);
+        REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("-9223372036854775809"), 4), ConvException);
+        REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("99999999999999999999"), 4), ConvException);
+    }
 }

@@ -521,6 +521,21 @@ A payload holding a single number may have spaces, tabs or a line end around it,
 after it, as a client sending a line of text or a C string does. An empty payload, one holding only
 those characters, or one with more data after a NUL byte is rejected.
 
+A whole number written to a register without a converter, or through a converter that writes
+integers, can be given as:
+
+* decimal: `10`, `-10`, `+10`
+* hexadecimal after `0x`: `0x1F`, `-0x10`
+* octal after `0o`: `0o17`
+
+Leading zeroes do not select a base: `010` is ten. An element of a JSON array written without a
+converter is a JSON number, so only the decimal form applies there.
+
+A number that does not fit the registers it is written to is rejected, never wrapped or clamped:
+the error is logged and nothing is written. The limits are 0 to 65535 for a register without a
+converter, and the range of the type for a converter: `std.uint16` rejects `65536` and `-1`,
+`std.int32` rejects `2147483648`.
+
 ### The *state* section
 
   The state sections define how to publish modbus data to MQTT broker.
@@ -712,6 +727,7 @@ Configuration values:
 * **available_value** (optional, default 1)
 
   Expected MQTT value read from availability register (or list of registers passed to converter) when availability flag should be set to "1". If other value is read then availability flag is set to "0".
+  It is a whole number in the same notation as a command payload: decimal, hexadecimal after `0x` or octal after `0o`.
 
 **register**, **register_type** can form a **registers:** list when multiple registers should be read. In this case converter is mandatory and no nesting is allowed. See examples in state section.
 
@@ -930,7 +946,7 @@ modmqttd contains *std* library with basic converters ready to use:
     - map specification as `"{register_value1: mqtt_value1, register_value2: mqtt_value2}"`
 
   Returns MQTT value that is mapped to a single register value. If read register value is not mapped then its value is published as is.
-  Map key must be a single 16-bit value. All keys must be unique.
+  Map key must be a single 16-bit value, decimal or hexadecimal after `0x`. All keys must be unique.
   Map value can be a 32-bit int value or a string. All values must be unique.
   Special characters `{}:,"\` must be escaped with `\`.
 
@@ -1292,7 +1308,10 @@ class MyConverter : public DataConverter {
         // Conversion from MQTT value to modbus register data
         // Used when converter is defined for command topic
         virtual ModbusRegisters toModbus(const MqttValue& value, int registerCount) const {
-            int val = value.getInt();
+            // one getter per integer type: getInt16(), getUInt16(), getInt32(),
+            // getUInt32(), getInt64(), getUInt64(). Each throws ConvException
+            // if the payload does not fit the type.
+            int32_t val = value.getInt32();
             ModbusRegisters ret;
             for (int i = 0; i < registerCount; i++) {
               val = val >> mShift;

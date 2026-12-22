@@ -83,7 +83,7 @@ TEST_CASE("A number value should be divided") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == 0x02040081);
+        REQUIRE(output.getInt32() == 0x02040081);
     }
 
 
