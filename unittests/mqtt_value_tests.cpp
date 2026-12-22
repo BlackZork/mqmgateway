@@ -634,8 +634,13 @@ TEST_CASE("MqttValue::getInt64 should") {
     }
 
     SECTION("read the lower edge of its range from a long double and reject one step past either edge") {
+        // A quad precision long double steps by a fraction here, which the
+        // getter drops; floor takes it to the first whole number past the edge.
+        const long double below = std::floor(std::nextafter(-longTwoTo63, -HUGE_VALL));
+
         REQUIRE(MqttValue::fromLongDouble(-longTwoTo63).getInt64() == INT64_MIN);
-        REQUIRE_THROWS_AS(MqttValue::fromLongDouble(std::nextafter(-longTwoTo63, -HUGE_VALL)).getInt64(), ConvException);
+        REQUIRE(below < -longTwoTo63);
+        REQUIRE_THROWS_AS(MqttValue::fromLongDouble(below).getInt64(), ConvException);
         REQUIRE_THROWS_AS(MqttValue::fromLongDouble(longTwoTo63).getInt64(), ConvException);
     }
 }
