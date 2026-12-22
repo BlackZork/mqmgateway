@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cmath>
-#include <cerrno>
+#include <charconv>
 #include <cfloat>
 #include <cstdint>
 #include <cstdlib>
@@ -10,7 +10,11 @@
 #include <optional>
 #include <sstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
+#include <string>
+#include <system_error>
+#include <type_traits>
 #include "convexception.hpp"
 
 class MqttValue {
@@ -280,86 +284,24 @@ class MqttValue {
             throw std::logic_error("Unhandled MqttValue source type " + std::to_string(mType));
         }
 
-        int32_t getInt() const {
-            switch (mType) {
-            case SourceType::BINARY: {
-                char* endptr;
-                const std::string strval(scalarText(getString()));
-                int32_t ret = std::strtol(strval.c_str(), &endptr, 0);
-                if (endptr == nullptr || endptr == strval.c_str() || *endptr != '\0') {
-                    throw ConvException(std::string("Cannot convert ") + strval + " to int");
-                }
-                return ret;
-            }
-            case SourceType::INT:
-                return mValue.v_int;
-            case SourceType::INT64:
-                return mValue.v_int64;
-            case SourceType::UINT64:
-                if (mValue.v_uint64 > static_cast<uint64_t>(INT32_MAX)) {
-                    throw ConvException("Conversion failed, value " + std::to_string(mValue.v_uint64) + " out of int range");
-                }
-                return static_cast<int32_t>(mValue.v_uint64);
-            case SourceType::DOUBLE:
-                return floatToInt32(mValue.v_double);
-            case SourceType::FLOAT64:
-                return floatToInt32(mValue.v_ldouble);
-            }
-            throw std::logic_error("Unhandled MqttValue source type " + std::to_string(mType));
-        }
+        /**
+         * Integer getters, one per type a converter writes. Each rejects a
+         * value that does not fit its type with ConvException, whatever the
+         * source type: nothing is wrapped, clamped or cast unchecked. A
+         * floating point value loses its fractional part before the check.
+         *
+         * A text payload is a decimal number, a hexadecimal one after 0x or an
+         * octal one after 0o, with an optional sign in front. A leading zero
+         * does not select a base: 010 is ten.
+         */
+        int16_t getInt16() const { return toInteger<int16_t>("int16"); }
+        uint16_t getUInt16() const { return toInteger<uint16_t>("uint16"); }
+        int32_t getInt32() const { return toInteger<int32_t>("int32"); }
+        uint32_t getUInt32() const { return toInteger<uint32_t>("uint32"); }
+        int64_t getInt64() const { return toInteger<int64_t>("int64"); }
+        uint64_t getUInt64() const { return toInteger<uint64_t>("uint64"); }
 
-        uint16_t getUInt16() const {
-            int32_t val = getInt();
-            if (val < 0 || val > UINT16_MAX)
-                throw ConvException(std::string("Conversion failed, value " + std::to_string(val) + " out of range"));
-            return val;
-        }
-
-        int64_t getInt64() const {
-            switch (mType) {
-            case SourceType::BINARY: {
-                char* endptr;
-                const std::string strval(scalarText(getString()));
-                int64_t ret = std::strtoll(strval.c_str(), &endptr, 10);
-                if (endptr == nullptr || endptr == strval.c_str() || *endptr != '\0') {
-                    throw ConvException(std::string("Cannot convert ") + strval + " to int64");
-                }
-                return ret;
-            }
-            case SourceType::INT:
-                return mValue.v_int;
-            case SourceType::INT64:
-                return mValue.v_int64;
-            case SourceType::UINT64:
-                if (mValue.v_uint64 > static_cast<uint64_t>(INT64_MAX)) {
-                    throw ConvException("Conversion failed, value " + std::to_string(mValue.v_uint64) + " out of int64 range");
-                }
-                return static_cast<int64_t>(mValue.v_uint64);
-            case SourceType::DOUBLE:
-                return floatToInt64(mValue.v_double);
-            case SourceType::FLOAT64:
-                return floatToInt64(mValue.v_ldouble);
-            }
-            throw std::logic_error("Unhandled MqttValue source type " + std::to_string(mType));
-        }
-
-        uint64_t getUInt64() const {
-            switch (mType) {
-            case SourceType::BINARY:
-                return parseUInt64(scalarText(getString()));
-            case SourceType::INT:
-                return signedToUInt64(mValue.v_int);
-            case SourceType::INT64:
-                return signedToUInt64(mValue.v_int64);
-            case SourceType::UINT64:
-                return mValue.v_uint64;
-            case SourceType::DOUBLE:
-                return floatToUInt64(mValue.v_double);
-            case SourceType::FLOAT64:
-                return floatToUInt64(mValue.v_ldouble);
-            }
-            throw std::logic_error("Unhandled MqttValue source type " + std::to_string(mType));
-        }
+        [[deprecated("use getInt32()")]] int32_t getInt() const { return getInt32(); }
 
         void* getBinaryPtr() const {
             switch(mType) {
@@ -507,20 +449,96 @@ class MqttValue {
             return endptr != nullptr && endptr != pStrval.c_str() && *endptr == '\0';
         }
 
-        static uint64_t parseUInt64(const std::string& pStrval) {
-            // strtoull silently wraps a negative value to a huge positive one
-            const size_t first = pStrval.find_first_not_of(" \t");
-            if (first == std::string::npos || pStrval[first] == '-') {
-                throw ConvException("Cannot convert " + pStrval + " to uint64");
+        template <typename T>
+        T toInteger(const char* pTypeName) const {
+            switch (mType) {
+            case SourceType::BINARY:
+                return parseInteger<T>(scalarText(getString()), pTypeName);
+            case SourceType::INT:
+                return narrow<T>(mValue.v_int, pTypeName);
+            case SourceType::INT64:
+                return narrow<T>(mValue.v_int64, pTypeName);
+            case SourceType::UINT64:
+                return narrow<T>(mValue.v_uint64, pTypeName);
+            case SourceType::DOUBLE:
+                return floatToInteger<T>(mValue.v_double, pTypeName);
+            case SourceType::FLOAT64:
+                return floatToInteger<T>(mValue.v_ldouble, pTypeName);
+            }
+            throw std::logic_error("Unhandled MqttValue source type " + std::to_string(mType));
+        }
+
+        /**
+         * Parses a whole string as an integer of type T: decimal, hexadecimal
+         * after 0x or octal after 0o, with an optional sign in front.
+         *
+         * Only the sign and the prefix are read here, because no library
+         * function knows this syntax: strtol picking the base itself reads a
+         * leading zero as octal and has no 0o. The digits go to
+         * std::from_chars, which skips no whitespace, takes a minus only for a
+         * signed type and reports a value that does not fit T.
+         */
+        template <typename T>
+        static T parseInteger(const std::string& pStrval, const char* pTypeName) {
+            size_t pos = 0;
+            bool negative = false;
+            if (!pStrval.empty() && (pStrval[0] == '-' || pStrval[0] == '+')) {
+                negative = pStrval[0] == '-';
+                pos = 1;
             }
 
-            char* endptr;
-            errno = 0;
-            const uint64_t ret = std::strtoull(pStrval.c_str(), &endptr, 10);
-            if (endptr == pStrval.c_str() || endptr == nullptr || *endptr != '\0' || errno == ERANGE) {
-                throw ConvException("Cannot convert " + pStrval + " to uint64");
+            int base = 10;
+            if (pStrval.size() >= pos + 2 && pStrval[pos] == '0') {
+                const char prefix = pStrval[pos + 1];
+                if (prefix == 'x' || prefix == 'X') {
+                    base = 16;
+                    pos += 2;
+                } else if (prefix == 'o' || prefix == 'O') {
+                    base = 8;
+                    pos += 2;
+                }
+            }
+
+            // from_chars would take a minus here as the sign, so that a second
+            // one, or one after the prefix, has to be turned away first
+            if (pos < pStrval.size() && pStrval[pos] == '-') {
+                throw ConvException("Cannot convert " + pStrval + " to " + pTypeName);
+            }
+
+            const std::string digits = (negative ? "-" : "") + pStrval.substr(pos);
+            const char* const last = digits.data() + digits.size();
+            T ret{};
+            const std::from_chars_result result = std::from_chars(digits.data(), last, ret, base);
+            if (result.ec == std::errc::invalid_argument || result.ptr != last) {
+                throw ConvException("Cannot convert " + pStrval + " to " + pTypeName);
+            }
+            if (result.ec == std::errc::result_out_of_range) {
+                throw ConvException("Conversion failed, value " + pStrval + " out of " + pTypeName + " range");
             }
             return ret;
+        }
+
+        /**
+         * Range-checked narrowing of one integer type to another. Each side of
+         * a comparison is widened to 64 bits of its own signedness, so that a
+         * negative value is never compared as a huge unsigned one.
+         */
+        template <typename T, typename S>
+        static T narrow(S pValue, const char* pTypeName) {
+            bool fits;
+            if constexpr (std::is_signed<S>::value) {
+                if (pValue < 0) {
+                    fits = static_cast<int64_t>(pValue) >= static_cast<int64_t>(std::numeric_limits<T>::min());
+                } else {
+                    fits = static_cast<uint64_t>(pValue) <= static_cast<uint64_t>(std::numeric_limits<T>::max());
+                }
+            } else {
+                fits = static_cast<uint64_t>(pValue) <= static_cast<uint64_t>(std::numeric_limits<T>::max());
+            }
+            if (!fits) {
+                throw ConvException("Conversion failed, value " + std::to_string(pValue) + " out of " + pTypeName + " range");
+            }
+            return static_cast<T>(pValue);
         }
 
         /**
@@ -558,33 +576,21 @@ class MqttValue {
         }
 
         /**
-         * Range-checked narrowing of a floating point value. Converting one
-         * that does not fit the target integer type is undefined, so each of
-         * these throws instead, the way getUInt16() already does. The !(a >= b)
+         * Range-checked narrowing of a floating point value, fractional part
+         * dropped. Converting one that does not fit the target integer type is
+         * undefined, so this throws instead. Bounds are powers of two because
+         * those are exact in every floating point format, and the !(a >= b)
          * spelling also rejects NaN, which compares false against everything.
          */
-        template <typename T>
-        static uint64_t floatToUInt64(T pValue) {
-            if (!(pValue >= T(0)) || !(pValue < std::ldexp(T(1), 64))) {
-                throw ConvException("Conversion failed, value " + plainText(pValue) + " out of uint64 range");
+        template <typename T, typename F>
+        static T floatToInteger(F pValue, const char* pTypeName) {
+            const int bits = std::numeric_limits<T>::digits;
+            const F low = std::numeric_limits<T>::is_signed ? -std::ldexp(F(1), bits) : F(0);
+            const F whole = std::trunc(pValue);
+            if (!(whole >= low) || !(whole < std::ldexp(F(1), bits))) {
+                throw ConvException("Conversion failed, value " + plainText(pValue) + " out of " + pTypeName + " range");
             }
-            return static_cast<uint64_t>(pValue);
-        }
-
-        template <typename T>
-        static int64_t floatToInt64(T pValue) {
-            if (!(pValue >= -std::ldexp(T(1), 63)) || !(pValue < std::ldexp(T(1), 63))) {
-                throw ConvException("Conversion failed, value " + plainText(pValue) + " out of int64 range");
-            }
-            return static_cast<int64_t>(pValue);
-        }
-
-        template <typename T>
-        static int32_t floatToInt32(T pValue) {
-            if (!(pValue >= T(INT32_MIN)) || !(pValue <= T(INT32_MAX))) {
-                throw ConvException("Conversion failed, value " + plainText(pValue) + " out of int range");
-            }
-            return static_cast<int32_t>(pValue);
+            return static_cast<T>(whole);
         }
 
         /**
@@ -604,13 +610,5 @@ class MqttValue {
             std::stringstream sstream;
             sstream << pValue;
             return sstream.str();
-        }
-
-        template <typename T>
-        static uint64_t signedToUInt64(T pVal) {
-            if (pVal < 0) {
-                throw ConvException("Conversion failed, value " + std::to_string(pVal) + " out of uint64 range");
-            }
-            return static_cast<uint64_t>(pVal);
         }
 };
