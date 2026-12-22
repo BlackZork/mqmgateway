@@ -8,9 +8,7 @@
 
 #ifdef HAVE_EXPRTK
 
-namespace {
-
-ModbusRegisters
+static ModbusRegisters
 writeWith(PluginLoader& pLoader, const std::string& pWriteAs, bool pLowFirst, const MqttValue& pInput, int pRegisterCount) {
     std::shared_ptr<DataConverter> conv(pLoader.getConverter("evaluate"));
     ConverterArgValues args(conv->getArgs());
@@ -22,8 +20,6 @@ writeWith(PluginLoader& pLoader, const std::string& pWriteAs, bool pLowFirst, co
     conv->setArgValues(args);
     return conv->toModbus(pInput, pRegisterCount);
 }
-
-} // namespace
 
 #if LDBL_MANT_DIG >= 64
 

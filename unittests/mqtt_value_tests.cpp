@@ -503,10 +503,10 @@ TEST_CASE("MqttValue number parsing should reject") {
     }
 }
 
-namespace {
-
+// static on the primary template is what keeps the specializations local to
+// this file: a specialization cannot repeat the keyword
 template <typename T>
-T
+static T
 getInteger(const MqttValue& pValue);
 
 template <>
@@ -533,12 +533,10 @@ getInteger<uint32_t>(const MqttValue& pValue) {
     return pValue.getUInt32();
 }
 
-bool
+static bool
 fitsInt32(int64_t pValue) {
     return pValue >= INT32_MIN && pValue <= INT32_MAX;
 }
-
-} // namespace
 
 // int64_t holds one step past either edge of these four types, so the edges
 // and the steps are computed. The 64 bit getters are spelled out below.

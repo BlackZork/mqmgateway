@@ -11,9 +11,7 @@
 
 #ifdef HAVE_EXPRTK
 
-namespace {
-
-std::string
+static std::string
 stdValue(PluginLoader& pLoader, const std::string& pName, bool pLowFirst, bool pSwapBytes, const ModbusRegisters& pInput) {
     std::shared_ptr<DataConverter> conv(pLoader.getConverter(pName));
     ConverterArgValues args(conv->getArgs());
@@ -27,7 +25,7 @@ stdValue(PluginLoader& pLoader, const std::string& pName, bool pLowFirst, bool p
     return conv->toMqtt(pInput).getString();
 }
 
-std::string
+static std::string
 exprValue(PluginLoader& pLoader, const std::string& pExpression, const ModbusRegisters& pInput) {
     std::shared_ptr<DataConverter> conv(pLoader.getConverter("evaluate"));
     ConverterArgValues args(conv->getArgs());
@@ -36,7 +34,7 @@ exprValue(PluginLoader& pLoader, const std::string& pExpression, const ModbusReg
     return conv->toMqtt(pInput).getString();
 }
 
-std::vector<uint16_t>
+static std::vector<uint16_t>
 stdRegisters(PluginLoader& pLoader, const std::string& pName, bool pSwapBytes, const MqttValue& pInput, int pRegisterCount) {
     std::shared_ptr<DataConverter> conv(pLoader.getConverter(pName));
     ConverterArgValues args(conv->getArgs());
@@ -47,7 +45,7 @@ stdRegisters(PluginLoader& pLoader, const std::string& pName, bool pSwapBytes, c
     return conv->toModbus(pInput, pRegisterCount).values();
 }
 
-std::vector<uint16_t>
+static std::vector<uint16_t>
 exprRegisters(PluginLoader& pLoader, const std::string& pWriteAs, const MqttValue& pInput, int pRegisterCount) {
     std::shared_ptr<DataConverter> conv(pLoader.getConverter("evaluate"));
     ConverterArgValues args(conv->getArgs());
@@ -56,8 +54,6 @@ exprRegisters(PluginLoader& pLoader, const std::string& pWriteAs, const MqttValu
     conv->setArgValues(args);
     return conv->toModbus(pInput, pRegisterCount).values();
 }
-
-} // namespace
 
 /**
  * The governing requirement of the 64-bit work: whatever a std converter
