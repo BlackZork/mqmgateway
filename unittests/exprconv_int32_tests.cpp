@@ -21,7 +21,7 @@ TEST_CASE ("exprtk should read int32") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::Int::ABCD_as_int32);
+        REQUIRE(output.getInt32() == TestNumbers::Int::ABCD_as_int32);
     }
 
     SECTION("from two registers byte swapped") {
@@ -31,7 +31,7 @@ TEST_CASE ("exprtk should read int32") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::Int::ABCD_as_int32);
+        REQUIRE(output.getInt32() == TestNumbers::Int::ABCD_as_int32);
     }
 }
 

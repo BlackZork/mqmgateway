@@ -19,7 +19,7 @@ TEST_CASE("std bcd16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(ModbusRegisters(TestNumbers::BCD::AB_as_bcd));
 
-            REQUIRE(output.getInt() == TestNumbers::BCD::AB);
+            REQUIRE(output.getInt32() == TestNumbers::BCD::AB);
         }
 
         SECTION("four BCD digits from a byte swapped register") {
@@ -27,14 +27,14 @@ TEST_CASE("std bcd16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(ModbusRegisters(TestNumbers::BCD::BA_as_bcd));
 
-            REQUIRE(output.getInt() == TestNumbers::BCD::AB);
+            REQUIRE(output.getInt32() == TestNumbers::BCD::AB);
         }
 
         SECTION("both edges of the BCD range") {
             conv->setArgValues(args);
 
-            REQUIRE(conv->toMqtt(ModbusRegisters(0x0000)).getInt() == 0);
-            REQUIRE(conv->toMqtt(ModbusRegisters(TestNumbers::BCD::MAX_as_bcd)).getInt() == TestNumbers::BCD::MAX);
+            REQUIRE(conv->toMqtt(ModbusRegisters(0x0000)).getInt32() == 0);
+            REQUIRE(conv->toMqtt(ModbusRegisters(TestNumbers::BCD::MAX_as_bcd)).getInt32() == TestNumbers::BCD::MAX);
         }
     }
 
@@ -98,6 +98,13 @@ TEST_CASE("std bcd16 converter") {
             conv->setArgValues(args);
 
             REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromInt(TestNumbers::BCD::NEGATIVE_INT), 1), ConvException);
+        }
+
+        // 2^32 + 1, which is 1 when wrapped to 32 bits
+        SECTION("a text payload past 32 bits") {
+            conv->setArgValues(args);
+
+            REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("4294967297"), 1), ConvException);
         }
 
         SECTION("to any register count other than one") {

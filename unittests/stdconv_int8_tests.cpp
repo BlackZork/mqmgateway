@@ -19,7 +19,7 @@ TEST_CASE("When reading int8 byte from single register") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == 1);
+        REQUIRE(output.getInt32() == 1);
     }
 
     SECTION("first byte should output correct value") {
@@ -28,7 +28,7 @@ TEST_CASE("When reading int8 byte from single register") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == -1);
+        REQUIRE(output.getInt32() == -1);
     }
 }
 
@@ -45,7 +45,7 @@ TEST_CASE("When reading uint8 byte from single register") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == 1);
+        REQUIRE(output.getInt32() == 1);
     }
 
     SECTION("first byte should output correct value") {
@@ -54,6 +54,6 @@ TEST_CASE("When reading uint8 byte from single register") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == 255);
+        REQUIRE(output.getInt32() == 255);
     }
 }

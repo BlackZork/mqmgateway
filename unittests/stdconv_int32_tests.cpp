@@ -21,7 +21,7 @@ TEST_CASE("when std.int32") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::Int::ABCD_as_int32);
+        REQUIRE(output.getInt32() == TestNumbers::Int::ABCD_as_int32);
     }
 
     SECTION("converts two modbus registers (high, low) with byte swap") {
@@ -32,7 +32,7 @@ TEST_CASE("when std.int32") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::Int::ABCD_as_int32);
+        REQUIRE(output.getInt32() == TestNumbers::Int::ABCD_as_int32);
     }
 
 
@@ -44,7 +44,7 @@ TEST_CASE("when std.int32") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::Int::CDAB_as_int32);
+        REQUIRE(output.getInt32() == TestNumbers::Int::CDAB_as_int32);
     }
 
     SECTION("converts two modbus registers (low, high) with byte swap") {
@@ -56,7 +56,7 @@ TEST_CASE("when std.int32") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::Int::CDAB_as_int32);
+        REQUIRE(output.getInt32() == TestNumbers::Int::CDAB_as_int32);
     }
 
     // TODO we should output warning in this case, this looks like configuration error
@@ -68,7 +68,7 @@ TEST_CASE("when std.int32") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::Int::AB);
+        REQUIRE(output.getInt32() == TestNumbers::Int::AB);
     }
 
     SECTION("writes to two modbus registers (low, high)") {

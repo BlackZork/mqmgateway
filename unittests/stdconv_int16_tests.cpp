@@ -22,7 +22,7 @@ TEST_CASE("std int16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(input);
 
-            REQUIRE(output.getInt() == TestNumbers::Int::AB_as_int16);
+            REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_int16);
         }
 
         SECTION("single register as int16 byteswapped") {
@@ -33,7 +33,7 @@ TEST_CASE("std int16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(input);
 
-            REQUIRE(output.getInt() == TestNumbers::Int::AB_as_int16);
+            REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_int16);
         }
     }
 
@@ -89,7 +89,7 @@ TEST_CASE("std uint16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(input);
 
-            REQUIRE(output.getInt() == TestNumbers::Int::AB_as_uint16);
+            REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_uint16);
         }
 
         SECTION("single register as uint16 byteswapped") {
@@ -100,7 +100,7 @@ TEST_CASE("std uint16 converter") {
             conv->setArgValues(args);
             MqttValue output = conv->toMqtt(input);
 
-            REQUIRE(output.getInt() == TestNumbers::Int::AB_as_uint16);
+            REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_uint16);
         }
     }
 

@@ -22,7 +22,7 @@ TEST_CASE ("exprtk should read uint16") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::Int::AB_as_uint16);
+        REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_uint16);
     }
 
     SECTION("from single register byte swapped") {
@@ -32,7 +32,7 @@ TEST_CASE ("exprtk should read uint16") {
         conv->setArgValues(args);
         MqttValue output = conv->toMqtt(input);
 
-        REQUIRE(output.getInt() == TestNumbers::Int::AB_as_uint16);
+        REQUIRE(output.getInt32() == TestNumbers::Int::AB_as_uint16);
     }
 }
 
