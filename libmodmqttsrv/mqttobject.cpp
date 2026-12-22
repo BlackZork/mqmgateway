@@ -115,8 +115,11 @@ MqttObjectAvailability::getAvailableFlag() const {
         return AvailableFlag::NotSet;
 
     // single raw value or MqttObjectDataNode with converter and child nodes
-    if (mNodes.front().getConvertedValue().getInt() != mAvailableValue.getInt())
+    // compared at 64 bits, so that a value a 32 bit converter can produce, such
+    // as an uint32 above INT32_MAX, is not out of range here
+    if (mNodes.front().getConvertedValue().getInt64() != mAvailableValue.getInt64()) {
         return AvailableFlag::False;
+    }
     return AvailableFlag::True;
 }
 

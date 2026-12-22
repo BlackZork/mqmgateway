@@ -384,23 +384,13 @@ class ExprtkConverter : public DataConverter {
          * above already wraps.
          */
         void writeInt16(ModbusRegisters& pRegisters, long double pExprValue, bool pSwapBytes) const {
-            const int32_t tmp = MqttValue::fromLongDouble(pExprValue).getInt();
-            if (tmp < INT16_MIN || tmp > INT16_MAX) {
-                throw ConvException(std::string("Conversion failed, value " + std::to_string(tmp) + " out of range"));
-            }
-            int16_t toWrite = tmp;
-            toWrite = ConverterTools::setByteOrder(toWrite, pSwapBytes);
-            pRegisters.appendValue(toWrite);
+            const int16_t value = MqttValue::fromLongDouble(pExprValue).getInt16();
+            pRegisters.appendValue(ConverterTools::setByteOrder(value, pSwapBytes));
         }
 
         void writeUInt16(ModbusRegisters& pRegisters, long double pExprValue, bool pSwapBytes) const {
-            const int32_t tmp = MqttValue::fromLongDouble(pExprValue).getInt();
-            if (tmp < 0 || tmp > UINT16_MAX) {
-                throw ConvException(std::string("Conversion failed, value " + std::to_string(tmp) + " out of range"));
-            }
-            uint16_t toWrite = tmp;
-            toWrite = ConverterTools::setByteOrder(toWrite, pSwapBytes);
-            pRegisters.appendValue(toWrite);
+            const uint16_t value = MqttValue::fromLongDouble(pExprValue).getUInt16();
+            pRegisters.appendValue(ConverterTools::setByteOrder(value, pSwapBytes));
         }
 
         void writeBCD16(ModbusRegisters& pRegisters, long double pExprValue, bool pSwapBytes) const {
@@ -409,16 +399,13 @@ class ExprtkConverter : public DataConverter {
         }
 
         void writeInt32(ModbusRegisters& pRegisters, long double pExprValue, bool pSwapBytes) const {
-            const int32_t value = MqttValue::fromLongDouble(pExprValue).getInt();
+            const int32_t value = MqttValue::fromLongDouble(pExprValue).getInt32();
             appendRegisters(pRegisters, ConverterTools::numberToRegisters<int32_t>(value, mWriteLowFirst, pSwapBytes, 2));
         }
 
         void writeUInt32(ModbusRegisters& pRegisters, long double pExprValue, bool pSwapBytes) const {
-            const int64_t value = MqttValue::fromLongDouble(pExprValue).getInt64();
-            if (value < 0 || value > UINT32_MAX) {
-                throw ConvException(std::string("Conversion failed, value " + std::to_string(value) + " out of range"));
-            }
-            appendRegisters(pRegisters, ConverterTools::numberToRegisters<uint32_t>(static_cast<uint32_t>(value), mWriteLowFirst, pSwapBytes, 2));
+            const uint32_t value = MqttValue::fromLongDouble(pExprValue).getUInt32();
+            appendRegisters(pRegisters, ConverterTools::numberToRegisters<uint32_t>(value, mWriteLowFirst, pSwapBytes, 2));
         }
 
         void writeFloat32(ModbusRegisters& pRegisters, long double pExprValue, bool pSwapBytes) const {

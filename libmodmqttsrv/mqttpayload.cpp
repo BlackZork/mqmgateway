@@ -87,7 +87,7 @@ createConvertedValue(rapidjson::Writer<rapidjson::StringBuffer>& pWriter, const 
 
     switch (pValue.getSourceType()) {
     case MqttValue::SourceType::INT:
-        pWriter.Int(pValue.getInt());
+        pWriter.Int(pValue.getInt32());
         return;
     case MqttValue::SourceType::DOUBLE: {
         int prec = pValue.getDoublePrecision();
