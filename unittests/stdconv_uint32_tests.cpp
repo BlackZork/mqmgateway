@@ -122,6 +122,22 @@ TEST_CASE("when std.uint32") {
         REQUIRE(output.getValue(1) == TestNumbers::Int::BA);
     }
 
+    SECTION("writes both edges of its range") {
+        conv->setArgValues(args);
+
+        REQUIRE(conv->toModbus(MqttValue::fromString("0"), 2).values() == std::vector<uint16_t>({0x0000, 0x0000}));
+        REQUIRE(conv->toModbus(MqttValue::fromString("4294967295"), 2).values() == std::vector<uint16_t>({0xFFFF, 0xFFFF}));
+    }
+
+    SECTION("writes nothing for a value outside its range") {
+        conv->setArgValues(args);
+
+        REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("4294967296"), 2), ConvException);
+        REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("4294967297"), 2), ConvException);
+        REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromString("-1"), 2), ConvException);
+        REQUIRE_THROWS_AS(conv->toModbus(MqttValue::fromInt64(-1), 2), ConvException);
+    }
+
     SECTION("restores the default word order when low_first is set back to false") {
         ModbusRegisters input({TestNumbers::Int::AB, TestNumbers::Int::CD});
 

@@ -252,7 +252,7 @@ std::vector<MapConverter::Mapping>::const_iterator
 MapConverter::Map::findVariant(const MqttValue& pValue) const {
     for (auto it = begin(); it != end(); ++it) {
         if (it->isInt()) {
-            int32_t val = pValue.getInt();
+            int32_t val = pValue.getInt32();
             if (it->getIntMqttValue() == val)
                 return it;
         } else {

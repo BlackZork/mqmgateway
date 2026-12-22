@@ -16,7 +16,7 @@ class Int32Converter : public DataConverter {
         }
 
         virtual ModbusRegisters toModbus(const MqttValue& value, int registerCount) const {
-            return ConverterTools::int32ToRegisters(value.getInt(), mLowFirst, mSwapBytes, registerCount);
+            return ConverterTools::int32ToRegisters(value.getInt32(), mLowFirst, mSwapBytes, registerCount);
         }
 
         virtual ConverterArgs getArgs() const {
